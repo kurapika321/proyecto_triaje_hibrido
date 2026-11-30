@@ -1,14 +1,125 @@
 {
-  "descripcion": "Base de conocimiento del experto para el triaje clínico (se completa en Sprint 1).",
-  "version": "0.1.0",
-  "variables": [
-    "fiebre",
-    "edad",
-    "presion_sistolica",
-    "presion_diastolica",
-    "bmi",
-    "glucosa",
-    "tos_seca"
-  ],
-  "reglas": []
+  "sistema": "Triaje_Clinico_Hibrido_v1",
+  "reglas": [
+    {
+      "id": "R01",
+      "descripcion": "Fiebre alta con tos seca: cuadro compatible con infección respiratoria.",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">", "valor": 38.5},
+        {"variable": "tos_seca", "operador": "==", "valor": true}
+      ],
+      "conclusion": "sospecha_infeccion_respiratoria",
+      "confianza": 0.92
+    },
+    {
+      "id": "R02",
+      "descripcion": "Hiperglucemia marcada en adulto mayor: riesgo de descompensación metabólica.",
+      "condiciones": [
+        {"variable": "glucosa", "operador": ">", "valor": 180},
+        {"variable": "edad", "operador": ">=", "valor": 60}
+      ],
+      "conclusion": "riesgo_metabolico_alto",
+      "confianza": 0.88
+    },
+    {
+      "id": "R03",
+      "descripcion": "Presión sistólica >= 180 mmHg: crisis hipertensiva.",
+      "condiciones": [
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 180}
+      ],
+      "conclusion": "crisis_hipertensiva",
+      "confianza": 0.95
+    },
+    {
+      "id": "R04",
+      "descripcion": "Presión diastólica >= 120 mmHg: crisis hipertensiva.",
+      "condiciones": [
+        {"variable": "presion_diastolica", "operador": ">=", "valor": 120}
+      ],
+      "conclusion": "crisis_hipertensiva",
+      "confianza": 0.95
+    },
+    {
+      "id": "R05",
+      "descripcion": "Presión sistólica entre 140 y 179 mmHg: hipertensión etapa 2 (ACC/AHA).",
+      "condiciones": [
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 140},
+        {"variable": "presion_sistolica", "operador": "<", "valor": 180}
+      ],
+      "conclusion": "hipertension_etapa_2",
+      "confianza": 0.75
+    },
+    {
+      "id": "R06",
+      "descripcion": "Presión diastólica entre 90 y 119 mmHg: hipertensión etapa 2 (ACC/AHA).",
+      "condiciones": [
+        {"variable": "presion_diastolica", "operador": ">=", "valor": 90},
+        {"variable": "presion_diastolica", "operador": "<", "valor": 120}
+      ],
+      "conclusion": "hipertension_etapa_2",
+      "confianza": 0.70
+    },
+    {
+      "id": "R07",
+      "descripcion": "Presión sistólica < 90 mmHg: hipotensión, posible choque o deshidratación.",
+      "condiciones": [
+        {"variable": "presion_sistolica", "operador": "<", "valor": 90}
+      ],
+      "conclusion": "hipotension",
+      "confianza": 0.85
+    },
+    {
+      "id": "R08",
+      "descripcion": "Obesidad (IMC >= 30) con glucosa en rango diabético (>= 126 mg/dL).",
+      "condiciones": [
+        {"variable": "bmi", "operador": ">=", "valor": 30},
+        {"variable": "glucosa", "operador": ">=", "valor": 126}
+      ],
+      "conclusion": "obesidad_con_glucosa_alterada",
+      "confianza": 0.80
+    },
+    {
+      "id": "R09",
+      "descripcion": "Glucosa < 70 mg/dL: hipoglucemia, requiere corrección inmediata.",
+      "condiciones": [
+        {"variable": "glucosa", "operador": "<", "valor": 70}
+      ],
+      "conclusion": "hipoglucemia",
+      "confianza": 0.90
+    },
+    {
+      "id": "R10",
+      "descripcion": "Fiebre >= 38 °C en menor de 5 años: paciente pediátrico febril prioritario.",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">=", "valor": 38.0},
+        {"variable": "edad", "operador": "<", "valor": 5}
+      ],
+      "conclusion": "fiebre_pediatrica",
+      "confianza": 0.87
+    },
+    {
+      "id": "R11",
+      "descripcion": "Fiebre >= 38 °C en adulto de 65 años o más: adulto mayor febril prioritario.",
+      "condiciones": [
+        {"variable": "fiebre", "operador": ">=", "valor": 38.0},
+        {"variable": "edad", "operador": ">=", "valor": 65}
+      ],
+      "conclusion": "fiebre_adulto_mayor",
+      "confianza": 0.86
+    },
+    {
+      "id": "R12",
+      "descripcion": "Signos vitales y glucosa en rango normal: paciente estable, sin prioridad.",
+      "condiciones": [
+        {"variable": "fiebre", "operador": "<", "valor": 37.5},
+        {"variable": "presion_sistolica", "operador": ">=", "valor": 90},
+        {"variable": "presion_sistolica", "operador": "<", "valor": 140},
+        {"variable": "presion_diastolica", "operador": "<", "valor": 90},
+        {"variable": "glucosa", "operador": ">=", "valor": 70},
+        {"variable": "glucosa", "operador": "<", "valor": 126}
+      ],
+      "conclusion": "paciente_estable",
+      "confianza": 0.70
+    }
+  ]
 }

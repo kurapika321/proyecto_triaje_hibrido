@@ -80,10 +80,51 @@ el modelo supervisado no aportaría nada y la evaluación sería engañosa.
 - 1000 filas × 8 columnas, sin nulos ni duplicados.
 - Balance: `riesgo=0` → 644 (64.4 %), `riesgo=1` → 356 (35.6 %).
 
+## Módulo 1 — Motor de Conocimiento Experto (Sprint 1)
+
+Componente simbólico. La base de conocimiento está en `reglas/reglas_experto.json`
+(12 reglas IF-THEN; las condiciones de cada regla se combinan con AND) y el motor de
+inferencia en `src/motor_reglas.py`.
+
+```bash
+python src/motor_reglas.py
+```
+
+Imprime cuántas veces se disparó cada regla, el % de pacientes con al menos una regla y la
+tabla cruzada de la alarma del experto (`confianza_max > 0`) contra `riesgo`. Guarda
+`resultados/salida_reglas.csv` con tres columnas extra:
+
+| Columna | Significado |
+|---|---|
+| `reglas_disparadas` | ids separados por coma, ordenados de mayor a menor confianza |
+| `diagnostico_principal` | conclusión de la regla con mayor confianza (`sin_regla` si ninguna) |
+| `confianza_max` | mayor confianza entre reglas de **riesgo** (`paciente_estable` no cuenta); 0.0 si ninguna |
+
+| Id | Condición | Conclusión | Confianza |
+|---|---|---|---|
+| R01 | fiebre > 38.5 Y tos_seca == true | sospecha_infeccion_respiratoria | 0.92 |
+| R02 | glucosa > 180 Y edad >= 60 | riesgo_metabolico_alto | 0.88 |
+| R03 | presion_sistolica >= 180 | crisis_hipertensiva | 0.95 |
+| R04 | presion_diastolica >= 120 | crisis_hipertensiva | 0.95 |
+| R05 | 140 <= presion_sistolica < 180 | hipertension_etapa_2 | 0.75 |
+| R06 | 90 <= presion_diastolica < 120 | hipertension_etapa_2 | 0.70 |
+| R07 | presion_sistolica < 90 | hipotension | 0.85 |
+| R08 | bmi >= 30 Y glucosa >= 126 | obesidad_con_glucosa_alterada | 0.80 |
+| R09 | glucosa < 70 | hipoglucemia | 0.90 |
+| R10 | fiebre >= 38.0 Y edad < 5 | fiebre_pediatrica | 0.87 |
+| R11 | fiebre >= 38.0 Y edad >= 65 | fiebre_adulto_mayor | 0.86 |
+| R12 | fiebre < 37.5 Y 90 <= sistólica < 140 Y diastólica < 90 Y 70 <= glucosa < 126 | paciente_estable | 0.70 |
+
+Decisiones de diseño:
+- Operadores resueltos con un diccionario del módulo `operator` (nunca `eval()`).
+- El JSON se valida completo al cargarlo; cualquier error lanza `ErrorBaseConocimiento`.
+- `tos_seca` se acepta como bool, 0/1 o texto (`"True"`/`"False"`).
+- Si falta una variable, la regla no se dispara y se emite una advertencia (sin `KeyError`).
+
 ## Pruebas
 
 ```bash
-python -m pytest -q tests
+python -m pytest -v
 ```
 
 ## Limitaciones
