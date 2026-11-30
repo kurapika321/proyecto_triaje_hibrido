@@ -1,0 +1,4 @@
+modelo,mejores_hiperparametros,Accuracy,Precision,Recall,F1,AUC,VP,VN,FP,FN
+SVM,"{'C': 0.1, 'gamma': 'scale', 'kernel': 'rbf'}",0.71,0.567,0.775,0.655,0.787,55,87,42,16
+MLP,"{'alpha': 0.01, 'hidden_layer_sizes': (16,), 'learning_rate_init': 0.01}",0.74,0.646,0.592,0.618,0.778,42,106,23,29
+KNN,"{'metric': 'euclidean', 'n_neighbors': 3, 'weights': 'uniform'}",0.685,0.559,0.535,0.547,0.688,38,99,30,33

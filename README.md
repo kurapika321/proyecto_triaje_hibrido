@@ -32,6 +32,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
+> En Windows, si `pip` falla al instalar `jupyterlab` por rutas largas, igual quedan instalados
+> `nbconvert` e `ipykernel`, que es lo que necesita el notebook. Usa `python -m nbconvert`.
+
 ## Dataset
 
 **El dataset `data/dataset_clinico.csv` es SINTÉTICO.** Se genera con:
@@ -120,6 +123,53 @@ Decisiones de diseño:
 - El JSON se valida completo al cargarlo; cualquier error lanza `ErrorBaseConocimiento`.
 - `tos_seca` se acepta como bool, 0/1 o texto (`"True"`/`"False"`).
 - Si falta una variable, la regla no se dispara y se emite una advertencia (sin `KeyError`).
+
+## Módulo 2 — Aprendizaje Supervisado (Sprint 2)
+
+Componente estadístico, en `notebooks/02_supervisado.ipynb`. Compara **KNN**, **SVM** y **MLP**:
+cada uno va en un `Pipeline` (`StandardScaler` + modelo) con `GridSearchCV` (StratifiedKFold de 5
+y `scoring="recall"`), usando una división 80/20 estratificada.
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/02_supervisado.ipynb
+```
+
+(Equivale a `jupyter nbconvert ...`. Usamos `python -m` porque en el Python de Microsoft Store el
+comando `jupyter` no queda en el PATH.)
+
+Resultados en el conjunto de prueba (200 pacientes, 71 en riesgo), ordenados por Recall:
+
+| Modelo | Mejores hiperparámetros | Accuracy | Precision | Recall | F1 | AUC | VP | VN | FP | FN |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **SVM** | C=0.1, kernel=rbf, gamma=scale | 0.710 | 0.567 | **0.775** | 0.655 | 0.787 | 55 | 87 | 42 | 16 |
+| MLP | (16,), alpha=0.01, lr=0.01 | 0.740 | 0.646 | 0.592 | 0.618 | 0.778 | 42 | 106 | 23 | 29 |
+| KNN | k=3, euclidean, uniform | 0.685 | 0.559 | 0.535 | 0.547 | 0.688 | 38 | 99 | 30 | 33 |
+
+**Mejor modelo: SVM.** Elegimos su umbral de decisión con probabilidades de validación cruzada
+sobre el conjunto de entrenamiento, para no usar el de prueba en la elección. Se buscó Recall ≥ 0.90
+con la mayor Precision posible y salió **umbral = 0.16**. En prueba da **Recall 0.930** y
+**Precision 0.475** (5 FN y 73 FP). La justificación clínica de priorizar el Recall está en la
+sección 7 del notebook.
+
+Archivos generados en `resultados/`:
+
+| Archivo | Contenido |
+|---|---|
+| `histogramas_variables.png` | distribución de las 7 variables por clase |
+| `matrices_confusion.png` | matrices de confusión de los 3 modelos |
+| `curvas_roc.png` | curvas ROC de los 3 modelos |
+| `tabla_metricas.csv` | tabla comparativa |
+| `umbral_precision_recall.png` | Precision y Recall contra el umbral |
+| `mejor_modelo.joblib` | `dict` con `modelo` (Pipeline), `umbral`, `variables`, `hiperparametros` |
+
+Para cargar el modelo:
+
+```python
+import joblib
+paquete = joblib.load("resultados/mejor_modelo.joblib")
+prob = paquete["modelo"].predict_proba(X[paquete["variables"]])[:, 1]   # tos_seca como 0/1
+riesgo = (prob >= paquete["umbral"]).astype(int)
+```
 
 ## Pruebas
 

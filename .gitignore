@@ -15,6 +15,8 @@ env/
 # Modelos entrenados (se regeneran desde los notebooks)
 *.joblib
 *.pkl
+# Excepción: el mejor modelo del Sprint 2 se versiona para usarlo en la fusión híbrida
+!resultados/mejor_modelo.joblib
 
 # Sistema operativo / editores
 .DS_Store
