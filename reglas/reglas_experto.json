@@ -1,0 +1,14 @@
+{
+  "descripcion": "Base de conocimiento del experto para el triaje clínico (se completa en Sprint 1).",
+  "version": "0.1.0",
+  "variables": [
+    "fiebre",
+    "edad",
+    "presion_sistolica",
+    "presion_diastolica",
+    "bmi",
+    "glucosa",
+    "tos_seca"
+  ],
+  "reglas": []
+}
