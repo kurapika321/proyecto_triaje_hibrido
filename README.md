@@ -17,8 +17,10 @@ proyecto_triaje_hibrido/
 │   ├── motor_reglas.py         # motor de inferencia por reglas
 │   └── fusion_hibrida.py       # combinación reglas + modelo
 ├── notebooks/02_supervisado.ipynb
-├── tests/test_motor_reglas.py
-├── resultados/                 # gráficas y tablas exportadas
+├── tests/
+│   ├── test_motor_reglas.py    # 71 pruebas del motor de reglas
+│   └── test_fusion.py          # 17 pruebas de la fusión híbrida
+├── resultados/                 # gráficas, tablas y modelo exportados
 ├── bitacora_ia.md              # registro del uso de IA (anexo evaluable)
 ├── requirements.txt
 └── README.md
@@ -26,7 +28,11 @@ proyecto_triaje_hibrido/
 
 ## Instalación
 
+Requiere **Python 3.11**.
+
 ```bash
+git clone https://github.com/kurapika321/proyecto_triaje_hibrido.git
+cd proyecto_triaje_hibrido
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/Mac: source .venv/bin/activate)
 pip install -r requirements.txt
@@ -34,6 +40,19 @@ pip install -r requirements.txt
 
 > En Windows, si `pip` falla al instalar `jupyterlab` por rutas largas, igual quedan instalados
 > `nbconvert` e `ipykernel`, que es lo que necesita el notebook. Usa `python -m nbconvert`.
+
+## Cómo correr todo (en este orden)
+
+| Paso | Comando | Qué hace |
+|---|---|---|
+| 1 | `python src/generar_dataset.py` | Regenera `data/dataset_clinico.csv` (idéntico byte por byte) |
+| 2 | `python src/motor_reglas.py` | Módulo 1: aplica las 12 reglas al dataset |
+| 3 | `python -m nbconvert --to notebook --execute --inplace notebooks/02_supervisado.ipynb` | Módulo 2 y evaluación de la fusión: entrena, evalúa y guarda el modelo (~1 min) |
+| 4 | `python src/fusion_hibrida.py` | Demo del sistema híbrido con 3 pacientes |
+| 5 | `python -m pytest -v` | 88 pruebas (requiere el modelo del paso 3) |
+
+El paso 3 genera `resultados/mejor_modelo.joblib`, que usan los pasos 4 y 5. El archivo ya
+viene en el repositorio, así que los pasos 4 y 5 también funcionan sin volver a entrenar.
 
 ## Dataset
 
@@ -171,11 +190,66 @@ prob = paquete["modelo"].predict_proba(X[paquete["variables"]])[:, 1]   # tos_se
 riesgo = (prob >= paquete["umbral"]).astype(int)
 ```
 
+## Fusión híbrida — reglas + modelo (cierre del Sprint 2)
+
+`src/fusion_hibrida.py` reutiliza el Módulo 1 (`motor_reglas.py`) y el modelo del Módulo 2
+(`resultados/mejor_modelo.joblib`), sin duplicar código.
+
+```bash
+python src/fusion_hibrida.py
+```
+
+### Fórmula
+
+$$puntuacion\_fusion = w \cdot prob\_ml + (1 - w) \cdot confianza\_reglas \qquad (w = 0.6)$$
+
+- `prob_ml`: probabilidad de riesgo del SVM.
+- `confianza_reglas`: mayor confianza entre las reglas de **riesgo** disparadas.
+  `paciente_estable` no suma riesgo, y vale 0 si no se dispara ninguna regla de riesgo.
+
+| Nivel | Condición |
+|---|---|
+| **ROJA** – urgencia inmediata | puntuación ≥ 0.75 **o** regla crítica (confianza ≥ 0.90) |
+| **AMARILLA** – observación | puntuación ≥ umbral del modelo (0.16) |
+| **VERDE** – alta a casa | el resto |
+
+**Override de seguridad:** si se dispara una regla crítica (R01, R03, R04 o R09), el nivel nunca
+baja de ROJA aunque el modelo dé una probabilidad baja. El conocimiento experto es la red de
+seguridad contra los Falsos Negativos del modelo.
+
+### Funciones principales
+
+| Función | Uso |
+|---|---|
+| `evaluar_paciente_hibrido(paciente, w=0.6)` | dict con `prob_ml`, `reglas_disparadas`, `confianza_reglas`, `puntuacion_fusion`, `nivel_alerta` |
+| `fusionar(prob_ml, diagnosticos, umbral, w)` | núcleo de la fórmula y del override (función pura) |
+| `evaluar_lote_hibrido(df, w=0.6)` | evalúa un DataFrame completo |
+| `generar_reporte(paciente, resultado)` | reporte de texto para la demo |
+
+### Resultados en el conjunto de prueba (sección 9 del notebook)
+
+| Sistema | Recall | Precision | F1 | VP | VN | FP | FN |
+|---|---|---|---|---|---|---|---|
+| Solo reglas | 0.789 | 0.519 | 0.626 | 56 | 77 | 52 | 15 |
+| Solo ML (SVM, umbral 0.16) | **0.930** | 0.475 | 0.629 | 66 | 56 | 73 | **5** |
+| **Híbrido (w = 0.6)** | 0.915 | 0.504 | **0.650** | 65 | 65 | 64 | 6 |
+
+- **Frente a las reglas solas:** el híbrido baja los FN de 15 a 6.
+- **Frente al modelo solo:** baja los FP de 73 a 64 a cambio de 1 FN más, y logra el mejor F1.
+- **Elección de w = 0.6:** es el mejor F1 en validación cruzada entre w ∈ {0.4, …, 0.8}. Se
+  eligió con los datos de entrenamiento, no con los de prueba.
+
+Archivos: `resultados/comparacion_fusion.png`, `comparacion_fusion.csv` y `barrido_w_fusion.csv`.
+
 ## Pruebas
 
 ```bash
 python -m pytest -v
 ```
+
+88 pruebas: 71 del motor de reglas (casos límite de cada regla, JSON inválido, datos
+faltantes, formatos de `tos_seca`) y 17 de la fusión (crítico → ROJA, sano → VERDE, override con
+`prob_ml` baja, límites de los niveles).
 
 ## Limitaciones
 

@@ -1,0 +1,4 @@
+sistema,Recall,Precision,F1,Accuracy,VP,VN,FP,FN
+Solo reglas,0.789,0.519,0.626,0.665,56,77,52,15
+"Solo ML (SVM, umbral 0.16)",0.93,0.475,0.629,0.61,66,56,73,5
+Híbrido (w = 0.6),0.915,0.504,0.65,0.65,65,65,64,6
