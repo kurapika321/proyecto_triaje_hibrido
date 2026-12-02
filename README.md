@@ -15,11 +15,16 @@ proyecto_triaje_hibrido/
 ├── src/
 │   ├── generar_dataset.py      # genera el dataset sintético
 │   ├── motor_reglas.py         # motor de inferencia por reglas
-│   └── fusion_hibrida.py       # combinación reglas + modelo
-├── notebooks/02_supervisado.ipynb
+│   ├── fusion_hibrida.py       # combinación reglas + modelo
+│   └── q_learning_triaje.py    # MDP de triaje + agente Q-Learning
+├── notebooks/
+│   ├── 02_supervisado.ipynb        # Módulo 2: KNN, SVM, MLP
+│   ├── 03_no_supervisado.ipynb     # Módulo 3a: K-Means y SOM
+│   └── 04_refuerzo_qlearning.ipynb # Módulo 3b: MDP y Q-Learning
 ├── tests/
 │   ├── test_motor_reglas.py    # 71 pruebas del motor de reglas
-│   └── test_fusion.py          # 17 pruebas de la fusión híbrida
+│   ├── test_fusion.py          # 17 pruebas de la fusión híbrida
+│   └── test_q_learning.py      # 26 pruebas del entorno y del agente
 ├── resultados/                 # gráficas, tablas y modelo exportados
 ├── bitacora_ia.md              # registro del uso de IA (anexo evaluable)
 ├── requirements.txt
@@ -48,8 +53,11 @@ pip install -r requirements.txt
 | 1 | `python src/generar_dataset.py` | Regenera `data/dataset_clinico.csv` (idéntico byte por byte) |
 | 2 | `python src/motor_reglas.py` | Módulo 1: aplica las 12 reglas al dataset |
 | 3 | `python -m nbconvert --to notebook --execute --inplace notebooks/02_supervisado.ipynb` | Módulo 2 y evaluación de la fusión: entrena, evalúa y guarda el modelo (~1 min) |
-| 4 | `python src/fusion_hibrida.py` | Demo del sistema híbrido con 3 pacientes |
-| 5 | `python -m pytest -v` | 88 pruebas (requiere el modelo del paso 3) |
+| 4 | `python -m nbconvert --to notebook --execute --inplace notebooks/03_no_supervisado.ipynb` | Módulo 3a: K-Means y SOM; guarda `resultados/kmeans.joblib` |
+| 5 | `python -m nbconvert --to notebook --execute --inplace notebooks/04_refuerzo_qlearning.ipynb` | Módulo 3b: entrena el agente Q-Learning y guarda `resultados/q_table.npy` (~20 s) |
+| 6 | `python src/fusion_hibrida.py` | Demo del sistema híbrido con 3 pacientes |
+| 7 | `python src/q_learning_triaje.py` | Demo del agente: imprime la Q-table y la política óptima |
+| 8 | `python -m pytest -v` | 114 pruebas (requiere el modelo del paso 3) |
 
 El paso 3 genera `resultados/mejor_modelo.joblib`, que usan los pasos 4 y 5. El archivo ya
 viene en el repositorio, así que los pasos 4 y 5 también funcionan sin volver a entrenar.
@@ -241,15 +249,131 @@ seguridad contra los Falsos Negativos del modelo.
 
 Archivos: `resultados/comparacion_fusion.png`, `comparacion_fusion.csv` y `barrido_w_fusion.csv`.
 
+## Módulo 3a — Aprendizaje No Supervisado: K-Means y SOM (Sprint 3)
+
+Notebook `notebooks/03_no_supervisado.ipynb`. La columna `riesgo` se separa al inicio y **nunca** se usa
+para entrenar: solo se consulta al final para interpretar los grupos. Los datos se estandarizan
+(`StandardScaler`) porque K-Means y el SOM miden distancias.
+
+```bash
+python -m nbconvert --to notebook --execute --inplace notebooks/03_no_supervisado.ipynb
+```
+
+**K-Means.** El método del codo es **ambiguo** (la inercia baja de forma suave, sin quiebre claro), así que
+se decide con el coeficiente de silueta: el máximo está en **k = 4** (silueta = 0.244; k = 3 da 0.236 y
+k = 5 da 0.213). Una silueta de ≈ 0.24 es baja: los grupos son tendencias que se traslapan, no islas.
+
+| Perfil (nombre automático) | Pacientes | Rasgos | % de riesgo |
+|---|---|---|---|
+| Jóvenes sanos (signos normales) | 366 | edad ≈ 28, presión ≈ 112/71, glucosa ≈ 101 | 13.9 % |
+| Adultos mayores hipertensos | 377 | edad ≈ 66, presión ≈ 145/91 | 43.8 % |
+| Febriles con tos seca | 200 | fiebre ≈ 37.9 °C, ≈ 98 % con tos | 53.0 % |
+| Hiperglucémicos | 57 | glucosa ≈ 244 mg/dL | 59.6 % |
+
+Validación externa (solo interpretativa): el Adjusted Rand Index contra `riesgo` es **0.088**. Es bajo y
+esperable: se comparan 4 perfiles contra 2 clases con ruido. Aun así el % de riesgo varía de 14 % a 60 %
+entre clústeres (global: 35.6 %), es decir, los grupos ordenan el riesgo sin haberlo visto.
+
+**SOM (MiniSom).** Malla 10 × 10 (100 neuronas; la heurística 5·√n da ≈ 158, se eligió una malla algo
+menor para que el mapa sea legible con ≈ 10 pacientes por neurona), `sigma = 1.5`,
+`learning_rate = 0.5`, `random_seed = 42`, 5000 iteraciones con `train_random`. El notebook imprime los
+errores de cuantización y topográfico y compara el SOM con K-Means (ARI y pureza). Las cifras exactas del
+SOM salen al ejecutar el notebook.
+
+Archivos generados en `resultados/`:
+
+| Archivo | Contenido |
+|---|---|
+| `kmeans_codo_silueta.png` | método del codo y coeficiente de silueta (k = 1..10) |
+| `perfiles_clusters.csv` | medias en unidades originales, tamaño y nombre clínico por clúster |
+| `kmeans_pca.png` | clústeres proyectados con PCA (PC1 34.5 % + PC2 18.6 % = 53.2 % de la varianza) |
+| `som_umatrix.png` | U-Matrix: las zonas claras son fronteras entre grupos |
+| `som_riesgo.png` | neuronas activadas (tamaño) coloreadas por % de riesgo (interpretación post-hoc) |
+| `som_componentes.png` | mapas de componentes: una variable por subgráfica |
+| `kmeans.joblib` | `dict` con `modelo` (KMeans), `scaler`, `variables`, `k` y `nombres_clusters` |
+
+## Módulo 3b — Aprendizaje por Refuerzo: MDP y Q-Learning (Sprint 3)
+
+Entorno propio con `numpy` (sin `gym`) en `src/q_learning_triaje.py` y análisis en
+`notebooks/04_refuerzo_qlearning.ipynb`.
+
+```bash
+python src/q_learning_triaje.py     # entrena y muestra la política
+python -m nbconvert --to notebook --execute --inplace notebooks/04_refuerzo_qlearning.ipynb
+```
+
+**MDP (S, A, R, P, γ).**
+- **Estados (6):** nivel de riesgo {bajo, medio, alto} × saturación {baja, alta}. Relación con la fusión del
+  Sprint 2: VERDE → bajo, AMARILLA → medio, ROJA → alto.
+- **Acciones (3):** `alta_casa`, `observacion`, `urgencia_inmediata`.
+- **Transiciones:** cada paso llega un paciente nuevo; su riesgo se sortea con las proporciones de la
+  **fusión del Sprint 2** sobre el dataset (bajo 0.333, medio 0.525, alto 0.142). La saturación cambia de
+  forma estocástica según la acción (urgencia la sube, el alta la baja). Episodio = turno de 50 pacientes.
+- **γ = 0.9.**
+
+**Tabla de recompensas** (saturación baja; con saturación alta, urgencia a un paciente que *no* es de riesgo
+alto resta 5 más):
+
+| Riesgo | `alta_casa` | `observacion` | `urgencia_inmediata` |
+|---|---|---|---|
+| Bajo | **+10** | −2 | −5 |
+| Medio | −20 | **+10** | −2 |
+| Alto | **−50** | −10 | **+10** |
+
+Los valores +10 (atención oportuna) y −50 (alta a un crítico) son los del documento del docente; el resto
+son penalizaciones intermedias razonables.
+
+**Q-Learning tabular:** `Q[6, 3]` en ceros, α = 0.1, γ = 0.9, ε-greedy con decaimiento de 1.0 a 0.01,
+5000 episodios, semilla 42. Actualización de Bellman:
+`Q(s,a) ← Q(s,a) + α [r + γ · max Q(s',a') − Q(s,a)]`.
+
+**Resultados:**
+
+| Evidencia | Valor |
+|---|---|
+| Recompensa media por turno, primeros 100 episodios → últimos 100 | −209.5 → 494.3 (techo teórico: 500) |
+| Desviación estándar relativa de la media móvil (últimos 500 episodios) | 0.41 % |
+| Diferencia máxima de la Q-table entre el episodio 4500 y el 5000 | 0.000 |
+| Política en riesgo alto (ambas saturaciones) | `urgencia_inmediata` (nunca `alta_casa`, verificado con `assert`) |
+
+El rango (máx − mín) de la media móvil en los últimos 500 episodios sale en 1.39 %: se debe a la
+exploración residual (ε entre 0.016 y 0.010), no a que el agente siga aprendiendo; el notebook lo explica.
+
+Política óptima aprendida: riesgo bajo → `alta_casa`, medio → `observacion`, alto → `urgencia_inmediata`
+(en saturación baja y alta).
+
+Comparación en 1000 turnos de evaluación sin exploración:
+
+| Política | Recompensa media por turno |
+|---|---|
+| **Q-Learning (aprendida)** | **500.0** |
+| Aleatoria | −236.0 |
+| Siempre `urgencia_inmediata` | −230.6 |
+
+**Sensibilidad (−50 → −10).** La política **no cambia**, pero el margen de `urgencia_inmediata` sobre
+`alta_casa` en riesgo alto baja de 60 a 20 puntos. Se mantiene −50 porque los errores son asimétricos:
+mandar de más a urgencia cuesta recursos; dar el alta a un crítico puede costar una vida (mismo argumento
+que el Recall del Módulo 2).
+
+**Limitación (para la defensa).** El MDP pedido es sencillo: el riesgo del siguiente paciente no depende de
+la acción y la saturación solo penaliza acciones que ya no eran las óptimas. Por eso la Q-table sale
+«redonda» (Q(s,a) = r(s,a) + 90, porque el valor óptimo de cualquier estado es 10 / (1 − 0.9) = 100) y la
+política coincide con la mejor acción inmediata. Un MDP con colas, camas limitadas o pacientes que
+empeoran sí haría que γ y la saturación cambiaran la política.
+
+Archivos generados en `resultados/`: `q_table.npy`, `qlearning_convergencia.png`, `qtable_heatmap.png`.
+
 ## Pruebas
 
 ```bash
 python -m pytest -v
 ```
 
-88 pruebas: 71 del motor de reglas (casos límite de cada regla, JSON inválido, datos
-faltantes, formatos de `tos_seca`) y 17 de la fusión (crítico → ROJA, sano → VERDE, override con
-`prob_ml` baja, límites de los niveles).
+114 pruebas: 71 del motor de reglas (casos límite de cada regla, JSON inválido, datos
+faltantes, formatos de `tos_seca`), 17 de la fusión (crítico → ROJA, sano → VERDE, override con
+`prob_ml` baja, límites de los niveles) y 26 de Q-Learning (recompensa de cada par riesgo–acción,
+episodio de 50 pacientes, reproducibilidad, Q-table sin NaN y política que nunca da de alta a un
+paciente de riesgo alto).
 
 ## Limitaciones
 

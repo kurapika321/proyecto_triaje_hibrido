@@ -5,6 +5,7 @@ scikit-learn==1.7.2
 matplotlib==3.10.7
 seaborn==0.13.2
 joblib==1.5.2
+minisom==2.3.5
 pytest==8.4.2
 
 # Notebooks: jupyter instala la interfaz completa; nbconvert, nbclient, nbformat e
