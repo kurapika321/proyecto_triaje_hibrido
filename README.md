@@ -10,24 +10,30 @@ paciente requiere atención prioritaria.
 
 ```
 proyecto_triaje_hibrido/
-├── data/                       # dataset clínico
+├── data/
+│   ├── dataset_clinico.csv     # dataset clínico sintético
+│   └── demo/                   # 3 radiografías para la demo (del ZIP de Colab)
 ├── reglas/reglas_experto.json  # base de conocimiento IF-THEN
 ├── src/
 │   ├── generar_dataset.py      # genera el dataset sintético
 │   ├── motor_reglas.py         # motor de inferencia por reglas
 │   ├── fusion_hibrida.py       # combinación reglas + modelo
-│   └── q_learning_triaje.py    # MDP de triaje + agente Q-Learning
+│   ├── q_learning_triaje.py    # MDP de triaje + agente Q-Learning
+│   └── cnn_radiografia.py      # CNN: predecir_imagen() (modelo local o precalculado)
 ├── notebooks/
 │   ├── 02_supervisado.ipynb        # Módulo 2: KNN, SVM, MLP
 │   ├── 03_no_supervisado.ipynb     # Módulo 3a: K-Means y SOM
-│   └── 04_refuerzo_qlearning.ipynb # Módulo 3b: MDP y Q-Learning
+│   ├── 04_refuerzo_qlearning.ipynb # Módulo 3b: MDP y Q-Learning
+│   └── 05_cnn_radiografias.ipynb   # Módulo 4: CNN (se ejecuta en Google Colab)
 ├── tests/
 │   ├── test_motor_reglas.py    # 71 pruebas del motor de reglas
 │   ├── test_fusion.py          # 17 pruebas de la fusión híbrida
-│   └── test_q_learning.py      # 26 pruebas del entorno y del agente
+│   ├── test_q_learning.py      # 26 pruebas del entorno y del agente
+│   └── test_cnn.py             # 11 pruebas de la CNN (5 se saltan sin PyTorch o sin el ZIP)
 ├── resultados/                 # gráficas, tablas y modelo exportados
 ├── bitacora_ia.md              # registro del uso de IA (anexo evaluable)
-├── requirements.txt
+├── requirements.txt            # dependencias base (sin PyTorch)
+├── requirements-cnn.txt        # extra del Módulo 4: torch, torchvision, medmnist
 └── README.md
 ```
 
@@ -41,6 +47,15 @@ cd proyecto_triaje_hibrido
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/Mac: source .venv/bin/activate)
 pip install -r requirements.txt
+```
+
+**Dependencias separadas:**
+- `requirements.txt` tiene la base de todos los módulos y **no incluye PyTorch**.
+- `requirements-cnn.txt` tiene `torch`, `torchvision` y `medmnist`. Solo hace falta para ejecutar
+  la CNN en local. **El Módulo 4 se ejecutó en Google Colab con GPU** (ver "Módulo 4 – CNN").
+
+```bash
+pip install -r requirements.txt -r requirements-cnn.txt   # opcional, ~130 MB extra
 ```
 
 > En Windows, si `pip` falla al instalar `jupyterlab` por rutas largas, igual quedan instalados
@@ -57,10 +72,14 @@ pip install -r requirements.txt
 | 5 | `python -m nbconvert --to notebook --execute --inplace notebooks/04_refuerzo_qlearning.ipynb` | Módulo 3b: entrena el agente Q-Learning y guarda `resultados/q_table.npy` (~20 s) |
 | 6 | `python src/fusion_hibrida.py` | Demo del sistema híbrido con 3 pacientes |
 | 7 | `python src/q_learning_triaje.py` | Demo del agente: imprime la Q-table y la política óptima |
-| 8 | `python -m pytest -v` | 114 pruebas (requiere el modelo del paso 3) |
+| 8 | `python src/cnn_radiografia.py` | Módulo 4: clasifica las 3 radiografías de `data/demo/` |
+| 9 | `python -m pytest -v` | Todas las pruebas (las de la CNN que requieren PyTorch o el ZIP se saltan solas) |
 
-El paso 3 genera `resultados/mejor_modelo.joblib`, que usan los pasos 4 y 5. El archivo ya
-viene en el repositorio, así que los pasos 4 y 5 también funcionan sin volver a entrenar.
+- El paso 3 genera `resultados/mejor_modelo.joblib`, que usan la fusión y el Q-Learning (pasos 5
+  a 7). El archivo ya viene en el repositorio, así que esos pasos también funcionan sin volver a
+  entrenar.
+- El Módulo 4 se entrena **en Google Colab** con `notebooks/05_cnn_radiografias.ipynb`. Sus
+  resultados se copian a `resultados/` y `data/demo/`.
 
 ## Dataset
 
@@ -363,19 +382,102 @@ empeoran sí haría que γ y la saturación cambiaran la política.
 
 Archivos generados en `resultados/`: `q_table.npy`, `qlearning_convergencia.png`, `qtable_heatmap.png`.
 
+## Módulo 4 – CNN para radiografías de tórax (Sprint 4)
+
+Red neuronal convolucional propia que clasifica radiografías de tórax **reales** en **NORMAL** o
+**NEUMONÍA**.
+
+**Dataset:** PneumoniaMNIST de **MedMNIST v2** (Yang et al., 2023, *Scientific Data* 10:41).
+- Son radiografías pediátricas (niños de 1 a 5 años) del conjunto de Kermany et al. (2018).
+- Usamos la resolución de 64 × 64 y los splits oficiales de train, val y test.
+- Licencia CC BY 4.0.
+
+**Arquitectura:** 3 bloques `Conv2d 3×3 → BatchNorm → ReLU → MaxPool2d` con 32, 64 y 128 filtros,
+y después `Flatten → Dropout 0.3 → Densa 128 → ReLU → Dropout 0.3 → Densa 2`.
+
+**Entrenamiento:**
+- Adam con lr = 0.001 y CrossEntropyLoss con **pesos de clase**, por el desbalance de
+  ≈ 3 neumonías por cada normal.
+- Lotes de 64, hasta 20 épocas, con early stopping sobre `val_loss` (paciencia 4).
+- Data augmentation (rotación ±10° y volteo horizontal leve) **solo en entrenamiento**.
+
+### El Módulo 4 se ejecutó en Google Colab con GPU
+
+**Limitación de infraestructura:** la conexión del equipo local no permitió instalar PyTorch
+(≈ 127 MB; las descargas se cortaban con errores SSL).
+
+- **Dónde se entrenó:** en Google Colab, que ya trae PyTorch y ofrece GPU. El notebook
+  `notebooks/05_cnn_radiografias.ipynb` es **autocontenido**: se sube a Colab sin clonar el repo.
+- **Qué genera:** al final descarga `salida_cnn.zip`.
+- **Por qué hay dos copias de la arquitectura:** el notebook trae su propia copia de la
+  arquitectura y del preprocesamiento, **idéntica** a la de `src/cnn_radiografia.py`. Si
+  difirieran, `cnn_mejor.pt` no cargaría, y `tests/test_cnn.py` lo detecta en cuanto PyTorch
+  está instalado.
+
+**Cómo ejecutarlo:**
+1. Abre https://colab.research.google.com, ve a **Archivo → Subir cuaderno** y elige
+   `notebooks/05_cnn_radiografias.ipynb`.
+2. Ve a **Entorno de ejecución → Cambiar tipo de entorno de ejecución → GPU (T4)**.
+3. Ve a **Entorno de ejecución → Ejecutar todas**. Al final se descarga `salida_cnn.zip`.
+4. Copia los archivos al repositorio así:
+
+| Archivo del ZIP (`salida_cnn/…`) | Carpeta del repositorio |
+|---|---|
+| `cnn_mejor.pt` | `resultados/` |
+| `cnn_ejemplos.png`, `cnn_curvas.png`, `cnn_matriz_confusion.png`, `cnn_errores.png` | `resultados/` |
+| `cnn_metricas.json`, `cnn_predicciones_demo.json` | `resultados/` |
+| `normal_clara.png`, `neumonia_clara.png`, `dudosa.png` | `data/demo/` |
+| El notebook ya ejecutado (en Colab: Archivo → Descargar → Descargar .ipynb) | `notebooks/05_cnn_radiografias.ipynb` (reemplaza al actual) |
+
+### `predecir_imagen` y sus dos modos
+
+```python
+import sys; sys.path.insert(0, "src")
+from cnn_radiografia import predecir_imagen
+predecir_imagen("data/demo/neumonia_clara.png")
+# {"clase": "NEUMONÍA", "prob_neumonia": ..., "origen": "..."}
+```
+
+| Situación | Qué hace | `origen` |
+|---|---|---|
+| PyTorch instalado y `resultados/cnn_mejor.pt` presente | Carga el modelo y predice. Acepta ruta, arreglo NumPy o imagen PIL | `modelo PyTorch local` |
+| Sin PyTorch (o sin el modelo) | Busca la imagen **por nombre** en `resultados/cnn_predicciones_demo.json`, con las probabilidades que dio el mismo modelo en Colab | `predicción precalculada en Colab` |
+| Sin PyTorch e imagen que no está en el JSON | Lanza `RuntimeError` con un mensaje claro: **nunca inventa una predicción** | — |
+
+Así la demo y la integración final funcionan en cualquier computadora. En cuanto alguien instale
+`requirements-cnn.txt`, se usa el modelo real; `test_modelo_local_reproduce_las_predicciones_de_colab`
+comprueba que ambos modos coinciden.
+
+```bash
+python src/cnn_radiografia.py      # clasifica las 3 imágenes de data/demo/
+```
+
 ## Pruebas
 
 ```bash
 python -m pytest -v
 ```
 
-114 pruebas: 71 del motor de reglas (casos límite de cada regla, JSON inválido, datos
+Las pruebas incluyen: 71 del motor de reglas (casos límite de cada regla, JSON inválido, datos
 faltantes, formatos de `tos_seca`), 17 de la fusión (crítico → ROJA, sano → VERDE, override con
 `prob_ml` baja, límites de los niveles) y 26 de Q-Learning (recompensa de cada par riesgo–acción,
 episodio de 50 pacientes, reproducibilidad, Q-table sin NaN y política que nunca da de alta a un
 paciente de riesgo alto).
 
+Además hay **11 pruebas de la CNN**:
+- 6 del modo precalculado corren sin PyTorch: búsqueda por nombre, error claro con imágenes
+  desconocidas o arreglos, y JSON faltante.
+- 1 valida el JSON real de Colab y las imágenes de `data/demo/`.
+- 4 requieren PyTorch: comprueban que la arquitectura coincide con la de Colab y que el modelo
+  local reproduce sus predicciones.
+
 ## Limitaciones
 
-Al ser sintético, el dataset refleja relaciones clínicas plausibles pero **no validadas
-médicamente**. Los resultados del sistema no deben interpretarse como evidencia clínica.
+- **Dataset clínico:** al ser sintético, refleja relaciones clínicas plausibles pero **no
+  validadas médicamente**. Los resultados del sistema no deben interpretarse como evidencia
+  clínica.
+- **Infraestructura del Módulo 4:** la CNN se entrenó en Google Colab porque PyTorch no se pudo
+  instalar en el equipo local. Sin PyTorch, `predecir_imagen` solo clasifica las 3 imágenes de
+  demo, con las predicciones precalculadas en Colab.
+- **Radiografías de 64 × 64:** las imágenes de MedMNIST son de baja resolución. Detalles finos
+  (opacidades pequeñas) se pierden, así que la CNN es una herramienta académica, no diagnóstica.

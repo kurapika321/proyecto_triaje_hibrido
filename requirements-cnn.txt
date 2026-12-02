@@ -1,0 +1,13 @@
+# Dependencias EXTRA del Módulo 4 (CNN para radiografías), separadas de requirements.txt.
+#
+# El Módulo 4 se entrenó en Google Colab con GPU: la conexión del equipo local no permitió
+# descargar PyTorch (~127 MB). Colab ya trae torch y torchvision; el notebook solo instala
+# medmnist. Las versiones REALES usadas en Colab quedan registradas en
+# resultados/cnn_metricas.json (clave "versiones").
+#
+# Instalar solo si se quiere ejecutar la CNN en local (sin esto, src/cnn_radiografia.py
+# usa las predicciones precalculadas en Colab para las imágenes de data/demo/):
+#     pip install -r requirements.txt -r requirements-cnn.txt
+torch==2.15.0
+torchvision==0.29.2
+medmnist==3.0.2

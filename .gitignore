@@ -25,3 +25,10 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# Dataset de imágenes del Sprint 4: se descarga dentro de Colab; si alguien ejecuta el
+# notebook 05 en local, las imágenes no deben subirse al repositorio
+data/imagenes/
+datos_medmnist/
+salida_cnn/
+salida_cnn.zip
