@@ -17,6 +17,8 @@ env/
 *.pkl
 # Excepción: el mejor modelo del Sprint 2 se versiona para usarlo en la fusión híbrida
 !resultados/mejor_modelo.joblib
+# Excepción: el modelo K-Means + scaler del Sprint 3 se versiona para la integración final
+!resultados/kmeans.joblib
 
 # Sistema operativo / editores
 .DS_Store
