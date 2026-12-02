@@ -9,6 +9,8 @@ con las reglas, **K-Means + Q-Learning** (perfil del paciente y acción recomend
 
 > **Prototipo académico de apoyo a la decisión. NO es un diagnóstico médico.**
 
+> El informe técnico y la guía de defensa se entregan por Classroom.
+
 **Demo final (Sprint 4):**
 
 ```bash

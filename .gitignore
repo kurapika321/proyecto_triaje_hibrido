@@ -35,3 +35,6 @@ salida_cnn.zip
 
 # Reporte del paciente en vivo de demo_final.py: se regenera en cada demo
 resultados/reporte_en_vivo.txt
+
+# Informe técnico y guía de defensa: se entregan por Classroom, no van en el repositorio
+informe/
