@@ -1,0 +1,226 @@
+{
+  "metricas_test": {
+    "Accuracy": 0.867,
+    "Precision": 0.8315,
+    "Recall": 0.9872,
+    "F1": 0.9027,
+    "AUC": 0.9503
+  },
+  "matriz_confusion": {
+    "VP": 385,
+    "VN": 156,
+    "FP": 78,
+    "FN": 5
+  },
+  "n_test": 624,
+  "epocas_entrenadas": 15,
+  "mejor_epoca": 11,
+  "mejor_val_loss": 0.0618,
+  "parametros_entrenables": 1142082,
+  "tiempo_entrenamiento_min": 0.6,
+  "dispositivo": "GPU Tesla T4",
+  "versiones": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "medmnist": "3.0.2"
+  },
+  "normalizacion": {
+    "media": 0.5716993808746338,
+    "desv": 0.17409753799438477
+  },
+  "umbral": 0.5,
+  "historial": [
+    {
+      "época": 1,
+      "train_loss": 0.3203,
+      "val_loss": 0.1193,
+      "train_acc": 0.8963,
+      "val_acc": 0.9408
+    },
+    {
+      "época": 2,
+      "train_loss": 0.1368,
+      "val_loss": 0.1785,
+      "train_acc": 0.9437,
+      "val_acc": 0.8969
+    },
+    {
+      "época": 3,
+      "train_loss": 0.128,
+      "val_loss": 0.0913,
+      "train_acc": 0.9499,
+      "val_acc": 0.9618
+    },
+    {
+      "época": 4,
+      "train_loss": 0.1036,
+      "val_loss": 0.1662,
+      "train_acc": 0.9573,
+      "val_acc": 0.9599
+    },
+    {
+      "época": 5,
+      "train_loss": 0.1144,
+      "val_loss": 0.0781,
+      "train_acc": 0.9569,
+      "val_acc": 0.9695
+    },
+    {
+      "época": 6,
+      "train_loss": 0.0997,
+      "val_loss": 0.1433,
+      "train_acc": 0.9584,
+      "val_acc": 0.9256
+    },
+    {
+      "época": 7,
+      "train_loss": 0.0912,
+      "val_loss": 0.0721,
+      "train_acc": 0.9643,
+      "val_acc": 0.9733
+    },
+    {
+      "época": 8,
+      "train_loss": 0.0874,
+      "val_loss": 0.0729,
+      "train_acc": 0.9643,
+      "val_acc": 0.9656
+    },
+    {
+      "época": 9,
+      "train_loss": 0.0837,
+      "val_loss": 0.0813,
+      "train_acc": 0.9669,
+      "val_acc": 0.9676
+    },
+    {
+      "época": 10,
+      "train_loss": 0.0914,
+      "val_loss": 0.0962,
+      "train_acc": 0.9635,
+      "val_acc": 0.9523
+    },
+    {
+      "época": 11,
+      "train_loss": 0.0874,
+      "val_loss": 0.0618,
+      "train_acc": 0.9639,
+      "val_acc": 0.9733
+    },
+    {
+      "época": 12,
+      "train_loss": 0.0767,
+      "val_loss": 0.0886,
+      "train_acc": 0.9692,
+      "val_acc": 0.9599
+    },
+    {
+      "época": 13,
+      "train_loss": 0.0818,
+      "val_loss": 0.1316,
+      "train_acc": 0.9652,
+      "val_acc": 0.9351
+    },
+    {
+      "época": 14,
+      "train_loss": 0.0767,
+      "val_loss": 0.0914,
+      "train_acc": 0.9711,
+      "val_acc": 0.9752
+    },
+    {
+      "época": 15,
+      "train_loss": 0.0747,
+      "val_loss": 0.0957,
+      "train_acc": 0.969,
+      "val_acc": 0.9504
+    }
+  ],
+  "umbrales_test": [
+    {
+      "umbral": 0.3,
+      "Recall": 0.995,
+      "Precision": 0.81,
+      "FN": 2,
+      "FP": 91
+    },
+    {
+      "umbral": 0.4,
+      "Recall": 0.99,
+      "Precision": 0.816,
+      "FN": 4,
+      "FP": 87
+    },
+    {
+      "umbral": 0.5,
+      "Recall": 0.987,
+      "Precision": 0.832,
+      "FN": 5,
+      "FP": 78
+    },
+    {
+      "umbral": 0.6,
+      "Recall": 0.987,
+      "Precision": 0.846,
+      "FN": 5,
+      "FP": 70
+    },
+    {
+      "umbral": 0.7,
+      "Recall": 0.979,
+      "Precision": 0.858,
+      "FN": 8,
+      "FP": 63
+    }
+  ],
+  "errores_mostrados": [
+    {
+      "índice": 88,
+      "tipo": "FN",
+      "real": "NEUMONÍA",
+      "predicho": "NORMAL",
+      "P(neumonía)": 0.032,
+      "brillo_medio": 137.0
+    },
+    {
+      "índice": 102,
+      "tipo": "FN",
+      "real": "NEUMONÍA",
+      "predicho": "NORMAL",
+      "P(neumonía)": 0.227,
+      "brillo_medio": 129.3
+    },
+    {
+      "índice": 533,
+      "tipo": "FN",
+      "real": "NEUMONÍA",
+      "predicho": "NORMAL",
+      "P(neumonía)": 0.321,
+      "brillo_medio": 138.0
+    },
+    {
+      "índice": 103,
+      "tipo": "FP",
+      "real": "NORMAL",
+      "predicho": "NEUMONÍA",
+      "P(neumonía)": 1.0,
+      "brillo_medio": 177.1
+    },
+    {
+      "índice": 505,
+      "tipo": "FP",
+      "real": "NORMAL",
+      "predicho": "NEUMONÍA",
+      "P(neumonía)": 1.0,
+      "brillo_medio": 143.5
+    },
+    {
+      "índice": 370,
+      "tipo": "FP",
+      "real": "NORMAL",
+      "predicho": "NEUMONÍA",
+      "P(neumonía)": 1.0,
+      "brillo_medio": 180.7
+    }
+  ]
+}

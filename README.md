@@ -401,6 +401,44 @@ y después `Flatten → Dropout 0.3 → Densa 128 → ReLU → Dropout 0.3 → D
 - Lotes de 64, hasta 20 épocas, con early stopping sobre `val_loss` (paciencia 4).
 - Data augmentation (rotación ±10° y volteo horizontal leve) **solo en entrenamiento**.
 
+### Resultados (ejecución en Colab, GPU Tesla T4)
+
+| Dato | Valor |
+|---|---|
+| Parámetros entrenables | **1,142,082** (93,120 convolucionales + 1,048,962 densos) |
+| Épocas | **15** de 20 (early stopping; mejor época 11, `val_loss` = 0.0618) |
+| Tiempo de entrenamiento | **0.6 min** |
+| Versiones | torch 2.14.1+cu130, torchvision 0.29.1+cu130, medmnist 3.0.2 |
+
+En el conjunto de prueba (624 radiografías: 390 con neumonía y 234 normales):
+
+| Accuracy | Precision | **Recall NEUMONÍA** | F1 | AUC | VP | VN | FP | FN |
+|---|---|---|---|---|---|---|---|---|
+| 0.867 | 0.832 | **0.987** | 0.903 | 0.950 | 385 | 156 | 78 | 5 |
+
+- **Neumonías:** solo **5 de 390** quedan sin detectar (1.3 %). El costo son 78 falsas alarmas
+  sobre 234 normales (33 %).
+- **Sobreajuste:** es leve. Después de la época 11, `val_loss` subió mientras la pérdida de
+  entrenamiento seguía bajando, y el early stopping conservó los pesos de esa época.
+- **Validación vs. prueba:** la exactitud en validación (≈ 0.97) es mayor que en prueba (0.867).
+  Validación sale del mismo conjunto que entrenamiento, mientras que prueba viene de la partición
+  original de Kermany, con otra proporción de clases (37.5 % normales contra 25.8 % en
+  entrenamiento). La cifra que se reporta es la de prueba.
+- **Errores:** los falsos positivos más seguros son placas muy claras (subexpuestas), que la red
+  confunde con opacidad. Uno de los falsos negativos tiene electrodos de monitoreo sobre el
+  tórax. El análisis completo está en la sección 7 del notebook.
+
+**Demo** (`data/demo/`):
+
+| Imagen | Real | Predicción | P(neumonía) |
+|---|---|---|---|
+| `normal_clara.png` | NORMAL | NORMAL | 0.000 |
+| `neumonia_clara.png` | NEUMONÍA | NEUMONÍA | 1.000 |
+| `dudosa.png` | NORMAL | NORMAL | 0.491 |
+
+Figuras: `resultados/cnn_ejemplos.png`, `cnn_curvas.png`, `cnn_matriz_confusion.png` y
+`cnn_errores.png`.
+
 ### El Módulo 4 se ejecutó en Google Colab con GPU
 
 **Limitación de infraestructura:** la conexión del equipo local no permitió instalar PyTorch

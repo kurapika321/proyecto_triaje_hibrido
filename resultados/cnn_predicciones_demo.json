@@ -1,0 +1,20 @@
+{
+  "normal_clara.png": {
+    "clase": "NORMAL",
+    "prob_neumonia": 0.0001,
+    "real": "NORMAL",
+    "indice_test": 483
+  },
+  "neumonia_clara.png": {
+    "clase": "NEUMONÍA",
+    "prob_neumonia": 1.0,
+    "real": "NEUMONÍA",
+    "indice_test": 127
+  },
+  "dudosa.png": {
+    "clase": "NORMAL",
+    "prob_neumonia": 0.4912,
+    "real": "NORMAL",
+    "indice_test": 552
+  }
+}
