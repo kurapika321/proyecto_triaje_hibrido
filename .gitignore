@@ -32,3 +32,6 @@ data/imagenes/
 datos_medmnist/
 salida_cnn/
 salida_cnn.zip
+
+# Reporte del paciente en vivo de demo_final.py: se regenera en cada demo
+resultados/reporte_en_vivo.txt

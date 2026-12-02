@@ -2,9 +2,19 @@
 
 Proyecto de la materia **Fundamentos de Inteligencia Artificial** — grupo **ITIID71**.
 
-Sistema que combina un **motor de reglas del experto** (componente simbólico) con un
-**modelo de aprendizaje supervisado** (componente estadístico) para decidir si un
-paciente requiere atención prioritaria.
+Sistema multimodal que combina **4 módulos** para decidir la prioridad de atención de un
+paciente: un **motor de reglas del experto** (simbólico), un **modelo supervisado** fusionado
+con las reglas, **K-Means + Q-Learning** (perfil del paciente y acción recomendada) y una
+**CNN** que analiza la radiografía de tórax.
+
+> **Prototipo académico de apoyo a la decisión. NO es un diagnóstico médico.**
+
+**Demo final (Sprint 4):**
+
+```bash
+python demo_final.py                     # 3 pacientes nuevos -> resultados/reportes_demo.txt
+python demo_final.py --fiebre 38.9 --edad 45 --presion_sistolica 130 --presion_diastolica 85 --bmi 26 --glucosa 110 --tos_seca si --imagen neumonia_clara.png --saturacion alta
+```
 
 ## Estructura
 
@@ -19,7 +29,8 @@ proyecto_triaje_hibrido/
 │   ├── motor_reglas.py         # motor de inferencia por reglas
 │   ├── fusion_hibrida.py       # combinación reglas + modelo
 │   ├── q_learning_triaje.py    # MDP de triaje + agente Q-Learning
-│   └── cnn_radiografia.py      # CNN: predecir_imagen() (modelo local o precalculado)
+│   ├── cnn_radiografia.py      # CNN: predecir_imagen() (modelo local o precalculado)
+│   └── sistema_integrado.py    # Sprint 4: integra los 4 módulos + reporte por paciente
 ├── notebooks/
 │   ├── 02_supervisado.ipynb        # Módulo 2: KNN, SVM, MLP
 │   ├── 03_no_supervisado.ipynb     # Módulo 3a: K-Means y SOM
@@ -29,8 +40,16 @@ proyecto_triaje_hibrido/
 │   ├── test_motor_reglas.py    # 71 pruebas del motor de reglas
 │   ├── test_fusion.py          # 17 pruebas de la fusión híbrida
 │   ├── test_q_learning.py      # 26 pruebas del entorno y del agente
-│   └── test_cnn.py             # 11 pruebas de la CNN (5 se saltan sin PyTorch o sin el ZIP)
-├── resultados/                 # gráficas, tablas y modelo exportados
+│   ├── test_cnn.py             # 11 pruebas de la CNN (4 se saltan sin PyTorch)
+│   └── test_integracion.py     # 26 pruebas del sistema integrado y la demo (sin PyTorch)
+├── resultados/                 # gráficas, tablas y modelos exportados
+│   ├── mejor_modelo.joblib     #   SVM + umbral (Módulo 2)
+│   ├── kmeans.joblib           #   K-Means + scaler + nombres de clústeres (Módulo 3a)
+│   ├── q_table.npy             #   Q-table del agente (Módulo 3b)
+│   ├── cnn_mejor.pt            #   pesos de la CNN entrenada en Colab (Módulo 4)
+│   ├── cnn_predicciones_demo.json  # predicciones de Colab para data/demo/
+│   └── reportes_demo.txt       #   reportes de los 3 pacientes de demo_final.py
+├── demo_final.py               # demo final: 3 pacientes o un paciente en vivo
 ├── bitacora_ia.md              # registro del uso de IA (anexo evaluable)
 ├── requirements.txt            # dependencias base (sin PyTorch)
 ├── requirements-cnn.txt        # extra del Módulo 4: torch, torchvision, medmnist
@@ -63,23 +82,28 @@ pip install -r requirements.txt -r requirements-cnn.txt   # opcional, ~130 MB ex
 
 ## Cómo correr todo (en este orden)
 
-| Paso | Comando | Qué hace |
-|---|---|---|
-| 1 | `python src/generar_dataset.py` | Regenera `data/dataset_clinico.csv` (idéntico byte por byte) |
-| 2 | `python src/motor_reglas.py` | Módulo 1: aplica las 12 reglas al dataset |
-| 3 | `python -m nbconvert --to notebook --execute --inplace notebooks/02_supervisado.ipynb` | Módulo 2 y evaluación de la fusión: entrena, evalúa y guarda el modelo (~1 min) |
-| 4 | `python -m nbconvert --to notebook --execute --inplace notebooks/03_no_supervisado.ipynb` | Módulo 3a: K-Means y SOM; guarda `resultados/kmeans.joblib` |
-| 5 | `python -m nbconvert --to notebook --execute --inplace notebooks/04_refuerzo_qlearning.ipynb` | Módulo 3b: entrena el agente Q-Learning y guarda `resultados/q_table.npy` (~20 s) |
-| 6 | `python src/fusion_hibrida.py` | Demo del sistema híbrido con 3 pacientes |
-| 7 | `python src/q_learning_triaje.py` | Demo del agente: imprime la Q-table y la política óptima |
-| 8 | `python src/cnn_radiografia.py` | Módulo 4: clasifica las 3 radiografías de `data/demo/` |
-| 9 | `python -m pytest -v` | Todas las pruebas (las de la CNN que requieren PyTorch o el ZIP se saltan solas) |
+| Paso | Comando | Qué hace | Tiempo* |
+|---|---|---|---|
+| 1 | `python src/generar_dataset.py` | Regenera `data/dataset_clinico.csv` (idéntico byte por byte) | 1.1 s |
+| 2 | `python src/motor_reglas.py` | Módulo 1: aplica las 12 reglas al dataset | 1.1 s |
+| 3 | `python -m nbconvert --to notebook --execute --inplace notebooks/02_supervisado.ipynb` | Módulo 2 y fusión: entrena, evalúa y guarda `mejor_modelo.joblib` | 55.8 s |
+| 4 | `python -m nbconvert --to notebook --execute --inplace notebooks/03_no_supervisado.ipynb` | Módulo 3a: K-Means y SOM; guarda `kmeans.joblib` | 17.6 s |
+| 5 | `python -m nbconvert --to notebook --execute --inplace notebooks/04_refuerzo_qlearning.ipynb` | Módulo 3b: entrena el agente; guarda `q_table.npy` | 26.6 s |
+| 6 | `python demo_final.py` | Sistema integrado: 3 pacientes nuevos con radiografía; guarda `resultados/reportes_demo.txt` | 3.2 s |
+| 7 | `python -m pytest -v` | Todas las pruebas: **147 pasan, 4 se saltan** (requieren PyTorch) | 12.2 s |
+| | | **Total** | **117.7 s** |
 
-- El paso 3 genera `resultados/mejor_modelo.joblib`, que usan la fusión y el Q-Learning (pasos 5
-  a 7). El archivo ya viene en el repositorio, así que esos pasos también funcionan sin volver a
-  entrenar.
-- El Módulo 4 se entrena **en Google Colab** con `notebooks/05_cnn_radiografias.ipynb`. Sus
-  resultados se copian a `resultados/` y `data/demo/`.
+\* Medido en la corrida completa desde cero del Sprint 4 (Windows, Python 3.11, CPU).
+
+- **Notebook 05 (CNN):** se ejecuta **en Google Colab** con GPU, no en local (aquí no hay
+  PyTorch). Sus resultados ya están en `resultados/` y `data/demo/`, y el sistema integrado usa
+  las predicciones precalculadas. Ver "Módulo 4 – CNN".
+- Los `.joblib`, `q_table.npy` y los resultados de Colab ya vienen en el repositorio, así que
+  los pasos 6 y 7 funcionan sin volver a entrenar.
+- Demos individuales de cada módulo: `python src/fusion_hibrida.py`,
+  `python src/q_learning_triaje.py` y `python src/cnn_radiografia.py`.
+- Para comprobar que las dependencias se resuelven en un entorno limpio sin instalar nada:
+  `pip install --dry-run --ignore-installed -r requirements.txt`.
 
 ## Dataset
 
@@ -490,6 +514,86 @@ comprueba que ambos modos coinciden.
 python src/cnn_radiografia.py      # clasifica las 3 imágenes de data/demo/
 ```
 
+## Sistema integrado multimodal (Sprint 4)
+
+`src/sistema_integrado.py` reúne los 4 módulos:
+- `evaluar_paciente_completo(datos_tabulares, imagen, saturacion="baja")` devuelve un diccionario.
+- `generar_reporte(resultado)` produce el reporte de texto de cada paciente.
+
+### Arquitectura y flujo de datos
+
+```
+               datos tabulares (7 variables)                         radiografía (PNG)
+                            │                                               │
+       ┌────────────────────┼───────────────────────┐                       │
+       ▼                    ▼                       ▼                       ▼
+┌────────────────┐  ┌──────────────────┐  ┌───────────────────┐  ┌───────────────────┐
+│ M1 Reglas JSON │  │ M2 SVM           │  │ M3a K-Means       │  │ M4 CNN            │
+│ motor_reglas   │  │ prob_ml          │  │ perfil clínico    │  │ prob_neumonia     │
+└───────┬────────┘  └────────┬─────────┘  └─────────┬─────────┘  │ (local o Colab)   │
+        │ reglas + confianza │                      │            └─────────┬─────────┘
+        └─────────┬──────────┘                      │                      │
+                  ▼                                 │                      │
+  ┌───────────────────────────────┐                 │                      │
+  │ FUSIÓN 0.6·prob_ml + 0.4·conf │                 │                      │
+  │ + override por regla crítica  │                 │                      │
+  │ -> VERDE / AMARILLA / ROJA    │                 │                      │
+  └──────┬─────────────────┬──────┘                 │                      │
+         ▼                 ▼                        │                      │
+┌──────────────────┐  ┌────────────────────────────────────────────────────────┐
+│ M3b Q-Learning   │  │ INTEGRACIÓN CNN vs. R01                                │
+│ (riesgo,         │  │ convergente -> ROJA · discrepancia -> revisión médica  │
+│ saturación)      │  │ la imagen nunca baja el nivel                          │
+│ -> acción        │  └───────────────────────────┬────────────────────────────┘
+└────────┬─────────┘                              │
+         └──────────────────┬─────────────────────┘
+                            ▼
+     REPORTE: signos, reglas, prob_ml, nivel, clúster, acción, imagen,
+              nivel final, recomendación y aviso de prototipo académico
+```
+
+### Lógica de integración con la imagen
+
+Se compara la CNN (neumonía si `prob_neumonia ≥ 0.5`) con la regla **R01** (fiebre > 38.5 y tos
+seca), porque las dos evalúan lo mismo: si hay infección pulmonar.
+
+| CNN | R01 | Resultado |
+|---|---|---|
+| neumonía | se dispara | **Evidencia convergente:** se refuerza la alerta a **ROJA** |
+| neumonía | no | **Discrepancia: requiere revisión médica**; si el nivel era VERDE, sube a AMARILLA |
+| normal | se dispara | **Discrepancia: requiere revisión médica**; el nivel **no baja** |
+| normal | no | Concordante: el nivel no cambia |
+| 0.4 ≤ P < 0.6 | cualquiera | **Indeterminada:** se informa, pero no modifica el nivel |
+
+**Reglas de seguridad y por qué:**
+- **La imagen nunca baja el nivel**, y nunca lleva a VERDE por sí sola. Una placa normal a
+  64 × 64 no descarta una infección temprana que ya muestran los signos clínicos.
+- **La imagen sí puede subirlo.** Mandar a casa a alguien con una placa sugestiva de neumonía
+  sería un Falso Negativo, el error más grave en triaje.
+- **El agente RL** recibe el riesgo del nivel de la fusión (VERDE → bajo, AMARILLA → medio,
+  ROJA → alto). Si la imagen cambia el nivel, el reporte también muestra la acción para el nivel
+  final, y la recomendación usa esa última.
+
+### Imágenes y PyTorch
+
+- En local **no hay PyTorch**: la CNN usa las predicciones precalculadas en Colab para las 3
+  imágenes de `data/demo/` (`normal_clara.png`, `neumonia_clara.png`, `dudosa.png`).
+- Si la ruta **no existe**, `evaluar_paciente_completo` lanza `ErrorImagen` con un mensaje claro.
+- Si la imagen existe pero no tiene predicción (o si `imagen=None`), evalúa los Módulos 1 a 3 y
+  lo avisa en el reporte. **Nunca inventa una probabilidad.**
+- `demo_final.py --imagen` acepta solo imágenes de `data/demo/` (basta con el nombre). Si el
+  docente pide otra, la demo **avisa** y evalúa sin imagen, en lugar de fallar.
+
+### Pacientes de la demo (nuevos)
+
+| Paciente | Signos | Imagen | Reglas | prob_ml | Nivel final | Agente | Integración |
+|---|---|---|---|---|---|---|---|
+| A · sano | 36.5 °C, 34 años, 116/74, IMC 22.4, glucosa 88, sin tos | `normal_clara.png` (P = 0.000) | R12 | 0.051 | **VERDE** | alta_casa | concordante |
+| B · límite | 38.2 °C, 55 años, 138/86, IMC 28.7, glucosa 150, tos | `dudosa.png` (P = 0.491) | ninguna | 0.674 | **AMARILLA** | observacion | imagen indeterminada |
+| C · crítico | 39.8 °C, 68 años, 150/95, IMC 27.5, glucosa 135, tos | `neumonia_clara.png` (P = 1.000) | R01, R11, R05, R06 | 0.770 | **ROJA** | urgencia_inmediata | evidencia convergente |
+
+Los reportes completos están en `resultados/reportes_demo.txt`.
+
 ## Pruebas
 
 ```bash
@@ -509,6 +613,17 @@ Además hay **11 pruebas de la CNN**:
 - 4 requieren PyTorch: comprueban que la arquitectura coincide con la de Colab y que el modelo
   local reproduce sus predicciones.
 
+Además hay **26 pruebas de integración** (`tests/test_integracion.py`), que **no dependen de
+PyTorch**:
+- Crítico → ROJA con evidencia convergente; sano → VERDE; los 3 pacientes de la demo dan
+  VERDE, AMARILLA y ROJA.
+- Imagen inexistente → `ErrorImagen` claro. Imagen sin predicción o sin imagen → se evalúa
+  con M1–M3 sin fallar.
+- Toda la tabla de integración, incluida la garantía de que la imagen nunca baja el nivel.
+- La demo avisa si la imagen no es de `data/demo/`.
+
+**Resultado actual: 147 pasan y 4 se saltan** (las que requieren PyTorch).
+
 ## Limitaciones
 
 - **Dataset clínico:** al ser sintético, refleja relaciones clínicas plausibles pero **no
@@ -516,6 +631,10 @@ Además hay **11 pruebas de la CNN**:
   clínica.
 - **Infraestructura del Módulo 4:** la CNN se entrenó en Google Colab porque PyTorch no se pudo
   instalar en el equipo local. Sin PyTorch, `predecir_imagen` solo clasifica las 3 imágenes de
-  demo, con las predicciones precalculadas en Colab.
+  demo, con las predicciones precalculadas en Colab. Por eso la demo en vivo solo acepta esas
+  3 radiografías.
+- **Integración con reglas fijas:** la combinación CNN + reglas usa una tabla diseñada a mano
+  (con R01 como referencia respiratoria), no aprendida de datos. No existe un dataset que una
+  los signos vitales sintéticos con radiografías reales del mismo paciente.
 - **Radiografías de 64 × 64:** las imágenes de MedMNIST son de baja resolución. Detalles finos
   (opacidades pequeñas) se pierden, así que la CNN es una herramienta académica, no diagnóstica.

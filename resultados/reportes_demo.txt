@@ -1,0 +1,92 @@
+==========================================================================
+  SISTEMA INTELIGENTE HÍBRIDO DE TRIAJE CLÍNICO · Paciente A · sano
+  2026-12-02 00:51 · saturación del hospital: baja
+==========================================================================
+  SIGNOS VITALES
+    Fiebre 36.5 °C | Edad 34 años | PA 116/74 mmHg
+    IMC 22.4 kg/m² | Glucosa 88 mg/dL | Tos seca: no
+--------------------------------------------------------------------------
+  [M1] REGLAS DEL EXPERTO (1 disparada(s))
+    R12  paciente_estable                 confianza 0.70
+  [M2] MODELO SUPERVISADO (SVM)   prob_ml = 0.051
+       FUSIÓN  0.6×0.051 + 0.4×0.00 = 0.031
+       Nivel de la fusión: VERDE - alta a casa
+  [M3] PERFIL K-MEANS: clúster 1 · jóvenes sanos (signos normales)
+       AGENTE Q-LEARNING: estado (riesgo bajo, saturación baja) -> alta_casa
+  [M4] RADIOGRAFÍA (normal_clara.png): P(neumonía) = 0.000 -> NORMAL
+       Fuente: predicción precalculada en Colab
+--------------------------------------------------------------------------
+  INTEGRACIÓN (concordante)
+    - Imagen y reglas concordantes: sin signos de neumonía.
+--------------------------------------------------------------------------
+  >>> NIVEL FINAL: VERDE - alta a casa
+  >>> RECOMENDACIÓN: Alta a domicilio con indicaciones de alarma y seguimiento ambulatorio.
+==========================================================================
+  AVISO: prototipo académico de apoyo a la decisión clínica. NO es un
+  diagnóstico médico; toda decisión debe tomarla personal de salud
+  calificado.
+==========================================================================
+
+==========================================================================
+  SISTEMA INTELIGENTE HÍBRIDO DE TRIAJE CLÍNICO · Paciente B · caso límite
+  2026-12-02 00:51 · saturación del hospital: baja
+==========================================================================
+  SIGNOS VITALES
+    Fiebre 38.2 °C | Edad 55 años | PA 138/86 mmHg
+    IMC 28.7 kg/m² | Glucosa 150 mg/dL | Tos seca: sí
+--------------------------------------------------------------------------
+  [M1] REGLAS DEL EXPERTO (0 disparada(s))
+    Ninguna regla disparada.
+  [M2] MODELO SUPERVISADO (SVM)   prob_ml = 0.674
+       FUSIÓN  0.6×0.674 + 0.4×0.00 = 0.405
+       Nivel de la fusión: AMARILLA - observación
+  [M3] PERFIL K-MEANS: clúster 0 · febriles con tos seca
+       AGENTE Q-LEARNING: estado (riesgo medio, saturación baja) -> observacion
+  [M4] RADIOGRAFÍA (dudosa.png): P(neumonía) = 0.491 -> INDETERMINADA
+       Fuente: predicción precalculada en Colab
+--------------------------------------------------------------------------
+  INTEGRACIÓN (imagen indeterminada)
+    - Imagen indeterminada (P = 0.491, cerca de 0.5): no se usa para
+      modificar el nivel; conviene repetir o revisar la placa.
+--------------------------------------------------------------------------
+  >>> NIVEL FINAL: AMARILLA - observación
+  >>> RECOMENDACIÓN: Observación en urgencias con reevaluación de signos vitales.
+==========================================================================
+  AVISO: prototipo académico de apoyo a la decisión clínica. NO es un
+  diagnóstico médico; toda decisión debe tomarla personal de salud
+  calificado.
+==========================================================================
+
+==========================================================================
+  SISTEMA INTELIGENTE HÍBRIDO DE TRIAJE CLÍNICO · Paciente C · crítico
+  2026-12-02 00:51 · saturación del hospital: baja
+==========================================================================
+  SIGNOS VITALES
+    Fiebre 39.8 °C | Edad 68 años | PA 150/95 mmHg
+    IMC 27.5 kg/m² | Glucosa 135 mg/dL | Tos seca: sí
+--------------------------------------------------------------------------
+  [M1] REGLAS DEL EXPERTO (4 disparada(s))
+    R01  sospecha_infeccion_respiratoria  confianza 0.92  << CRÍTICA
+    R11  fiebre_adulto_mayor              confianza 0.86
+    R05  hipertension_etapa_2             confianza 0.75
+    R06  hipertension_etapa_2             confianza 0.70
+  [M2] MODELO SUPERVISADO (SVM)   prob_ml = 0.770
+       FUSIÓN  0.6×0.770 + 0.4×0.92 = 0.830   (override por regla crítica)
+       Nivel de la fusión: ROJA - urgencia inmediata
+  [M3] PERFIL K-MEANS: clúster 0 · febriles con tos seca
+       AGENTE Q-LEARNING: estado (riesgo alto, saturación baja) -> urgencia_inmediata
+  [M4] RADIOGRAFÍA (neumonia_clara.png): P(neumonía) = 1.000 -> NEUMONÍA
+       Fuente: predicción precalculada en Colab
+--------------------------------------------------------------------------
+  INTEGRACIÓN (evidencia convergente)
+    - EVIDENCIA CONVERGENTE: la CNN detecta neumonía y la regla R01
+      (fiebre > 38.5 y tos seca) sospecha infección respiratoria. Se
+      refuerza la alerta a ROJA (nivel de la fusión: ROJA).
+--------------------------------------------------------------------------
+  >>> NIVEL FINAL: ROJA - urgencia inmediata
+  >>> RECOMENDACIÓN: Atención médica INMEDIATA en el área de urgencias.
+==========================================================================
+  AVISO: prototipo académico de apoyo a la decisión clínica. NO es un
+  diagnóstico médico; toda decisión debe tomarla personal de salud
+  calificado.
+==========================================================================
